@@ -15,7 +15,7 @@ import (
 	"gitea.dev/modules/markup"
 	"gitea.dev/modules/setting"
 
-	"github.com/niklasfasching/go-org/org"
+	"gitea.com/gitea/go-org/v2/org"
 )
 
 func init() {
@@ -66,7 +66,6 @@ func Render(ctx *markup.RenderContext, input io.Reader, output io.Writer) error 
 
 	w := &orgWriter{rctx: ctx, HTMLWriter: htmlWriter}
 	htmlWriter.ExtendingWriter = w
-
 	cfg := org.New()
 	cfg.ReadFile = func(path string) ([]byte, error) {
 		// actually the orgmode render doesn't support rendering the content from the content again,
@@ -74,7 +73,10 @@ func Render(ctx *markup.RenderContext, input io.Reader, output io.Writer) error 
 		content := fmt.Sprintf("#+INCLUDE: [[%s]]", path)
 		return []byte(content), nil
 	}
-	doc := cfg.Silent().Parse(input, "")
+	doc, err := cfg.Parse(input, "")
+	if err != nil {
+		return fmt.Errorf("orgmode.Render failed: %w", err)
+	}
 	res, err := doc.Write(w)
 	if err != nil {
 		return fmt.Errorf("orgmode.Render failed: %w", err)
